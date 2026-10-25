@@ -31,7 +31,13 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+
+# editor / local tool settings
+.vscode/
+.idea/
+.claude/settings.local.json
 
 # typescript
 *.tsbuildinfo

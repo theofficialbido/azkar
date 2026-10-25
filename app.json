@@ -5,11 +5,14 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.abdul.azkar"
     },
     "android": {
+      "package": "com.abdul.azkar",
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -20,6 +23,46 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-background-task",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FAF7F0",
+          "dark": {
+            "backgroundColor": "#0E1412"
+          }
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Azkar uses your location to calculate accurate prayer times so reminders arrive at the right moment."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#0F5E4F",
+          "sounds": [
+            "./assets/sounds/subhanallah.wav",
+            "./assets/sounds/alhamdulillah.wav",
+            "./assets/sounds/allahuakbar.wav",
+            "./assets/sounds/lailahaillallah.wav"
+          ]
+        }
+      ]
+    ],
+    "scheme": "azkar",
+    "experiments": {
+      "typedRoutes": false
     }
   }
 }

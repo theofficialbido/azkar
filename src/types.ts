@@ -76,6 +76,8 @@ export interface Settings {
   notifications: Record<NotificationKind, NotificationPref>;
   /** Sleep reminder as "HH:mm" local time; null means Isha + 2h. */
   sleepTime: string | null;
+  /** 3–5 random short-dhikr reminders between 9am and 9pm each day. */
+  randomDhikr: boolean;
 }
 
 export interface CurrentPeriod {
