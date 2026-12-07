@@ -1,17 +1,18 @@
 {
   "expo": {
     "name": "Azkar",
-    "slug": "Azkar",
+    "slug": "azkar",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.abdul.azkar"
+      "bundleIdentifier": "app.azkar"
     },
     "android": {
-      "package": "com.abdul.azkar",
+      "package": "app.azkar",
+      "versionCode": 1,
       "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -26,6 +27,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withReleaseSigning",
       "expo-background-task",
       "expo-font",
       [

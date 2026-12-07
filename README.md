@@ -1,113 +1,120 @@
 # Azkar
 
-A mobile app for daily azkar (Islamic remembrances). It shows the right adhkar for the time of day, based on your local prayer times, and sends reminders for them.
+Daily Islamic remembrances that follow your real prayer times, with gentle reminders when they matter.
 
-## The problem
+![Platform](https://img.shields.io/badge/platform-Android-3DDC84) ![Min Android](https://img.shields.io/badge/Android-7.0%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Release](https://img.shields.io/badge/release-see%20Releases-informational)
 
-Muslims have set adhkar for the morning, the evening, after each prayer and before sleep, but those moments move every day with the prayer times, so they are easy to miss. Most azkar apps are static books, or remind you at fixed clock times that drift away from the actual prayers. This app calculates the prayer times on the device from your location and schedules reminders relative to them: morning azkar after Fajr, evening azkar after Asr, and so on. It also sends 3 to 5 short reminders at random times during the day (SubhanAllah, Alhamdulillah, Allahu Akbar, La ilaha illa Allah), each with its own sound, so dhikr stays on your mind between the fixed times.
+## Overview
 
-## What's inside
+Morning, evening, after-prayer and before-sleep azkar are tied to the prayer times, which move every day. Most azkar apps are static books, or remind you at fixed clock times that drift away from the actual prayers.
 
-```
-app/                    Screens (Expo Router: every file is a route)
-  _layout.tsx           Root stack, fonts, notification handler, tap-to-open, rescheduling on launch/foreground
-  (tabs)/index.tsx      "Now" screen: current period's azkar, next prayer countdown, onboarding
-  (tabs)/directory.tsx  All categories in time-of-day order
-  (tabs)/settings.tsx   Location, calculation method, madhab, reminder toggles and offsets, permissions
-  category/[id].tsx     One category's azkar with tap counters
-src/
-  data/                 azkar.json (79 adhkar with sources), categories, the random dhikr phrases
-  lib/
-    prayerTimes.ts      Prayer time calculation (adhan), including high-latitude handling
-    period.ts           Which period ("morning", "after salah", ...) it is right now
-    scheduler.ts        Builds and schedules the local notifications (pure, unit-tested builder)
-    settings.ts         Persisted settings with validation and a shared hook
-    background.ts       Background task that tops up the schedule
-    location.ts         GPS location and manual city lookup
-  components/           Cards, prayer times row, countdown, counters, theme
-assets/sounds/          Notification sounds for the random dhikr reminders
-```
+Azkar calculates prayer times on your device from your location and shows the right azkar for the current part of the day, with a countdown to the next prayer. It schedules reminders relative to the prayers (for example, morning azkar shortly after Fajr) and can add a few short random dhikr reminders through the day.
 
-Reminders are planned for the next 7 days, capped at 60 because iOS allows at most 64 pending local notifications. The schedule is rebuilt on every launch, when the app comes to the foreground, when settings change, and from a background task. The random reminders are seeded from the date, so a day's times stay the same across reschedules.
+## Key features
 
-## Built with
+**Always the right azkar**
+- A "Now" screen shows the azkar for the current period: upon waking, morning, after salah, evening, before sleep, or general thikr.
+- Next-prayer countdown and today's prayer times at a glance.
+- Browse every category in time-of-day order.
 
-- **TypeScript**: the whole app
-- **React Native + Expo (SDK 58)**: cross-platform app and native modules
-- **Expo Router**: file-based navigation
-- **expo-notifications**: local reminders, custom sounds, Android channels, exact alarm permission
-- **expo-location**: device location and city geocoding
-- **expo-background-task / expo-task-manager**: periodic background rescheduling
-- **adhan**: prayer time calculation
-- **AsyncStorage**: settings and daily counter progress
-- **expo-haptics**, **Amiri font** (`@expo-google-fonts/amiri`): counter feedback and Arabic text
-- **Jest (jest-expo)**: unit tests for the scheduling and prayer-time logic
+**Reminders that follow the prayers**
+- Optional reminders for morning, evening, after-prayer and before-sleep azkar, each with an adjustable offset from the prayer time.
+- Random dhikr reminders (SubhanAllah, Alhamdulillah, Allahu Akbar, La ilaha illa Allah) 3 to 5 times a day between 9am and 9pm, each with its own sound.
+- Reminders are planned for the next 7 days and rebuilt automatically when you open the app, when settings change, and in the background.
 
-## What I learned
+**Accurate prayer times**
+- Calculated offline on the device with the `adhan` library.
+- Choose from 12 calculation methods (Muslim World League, ISNA, Umm al-Qura, Egyptian, Karachi, Dubai, Kuwait, Qatar, Singapore, Turkey, Tehran, Moonsighting Committee) and the Shafi'i or Hanafi Asr.
+- High-latitude handling for places where Fajr or Isha do not occur normally.
 
-- **Prayer-time maths.** Calculating prayer times with `adhan`: calculation methods, Shafi'i vs Hanafi Asr, and high-latitude rules. Edge cases matter: when Isha falls late, the before-sleep reminder lands after midnight, and a reschedule just after midnight was silently dropping it until the schedule started from "yesterday".
-- **Local notifications.** Scheduling with `expo-notifications` under the iOS 64-pending limit, cancelling and rescheduling on launch, foreground and in the background, using stable identifiers so overlapping reschedules don't create duplicates, and requesting exact alarms on Android 12+ so reminders aren't delivered late.
-- **Custom sounds and channels.** Custom notification sounds are bundled through the config plugin. On Android the sound belongs to the notification channel and can't change after the channel is created, so each sound gets its own channel. Custom sounds need a development build; they don't play in Expo Go.
-- **Seeded randomness and testing.** Using a date-seeded PRNG so "random" reminders stay stable across reschedules, and keeping the schedule builder pure so the logic can be tested with Jest without native modules.
+**Practical to use**
+- Tap counters for azkar that are repeated, with haptic feedback and daily progress.
+- Arabic text with transliteration and a Qur'an or hadith reference for each entry (79 azkar).
+- Light and dark themes.
 
-## Installation and running
+## Screenshots
 
-### 1. Prerequisites
+No screenshots are included in the repository yet.
 
-- [Node.js](https://nodejs.org/) 20 or newer (tested with Node 24) and npm
-- Git
-- A phone with [Expo Go](https://expo.dev/go) for quick testing, or Android Studio / Xcode (macOS only) for a development build
-- Optional, for cloud builds: an [Expo account](https://expo.dev/signup)
+## Download and install
 
-### 2. Clone the repo
+1. Open the [latest release](../../releases/latest) and download the `.apk` file.
+2. On your Android phone, allow installing apps from your browser or file manager when prompted.
+3. Open the downloaded file and tap Install.
 
-```bash
-git clone https://github.com/theofficialbido/azkar.git
-cd azkar
-```
+Requires Android 7.0 or newer.
 
-### 3. Install dependencies
+## Getting started
+
+1. Open the app and allow notifications when asked.
+2. Open Settings and tap the location button to use your GPS location, or search for your city by name if you prefer not to share GPS.
+3. Pick the calculation method used in your region and your Asr (madhab) setting.
+4. Turn on the reminders you want and adjust their offsets. On Android 12 and newer, allow exact alarms so reminders arrive on time.
+5. Use "Send test notification" to confirm reminders work on your device.
+
+## Privacy and permissions
+
+Azkar has no account, no analytics and no backend. Settings, location and counter progress are stored only on your device. Prayer times are calculated locally. The only network use is converting a city name to coordinates (and coordinates to a place name) through the location service of your device's operating system.
+
+| Permission | Why it is needed |
+|---|---|
+| Location (while in use) | Calculate prayer times for where you are. Optional: you can enter a city instead. |
+| Notifications | Show azkar and dhikr reminders. |
+| Exact alarms (`SCHEDULE_EXACT_ALARM`) | Deliver reminders at the scheduled minute rather than late. |
+| Run at startup / wake lock | Used by the background task so the reminder schedule is restored after a reboot. |
+| Vibration | Notification and counter haptics. |
+
+## Works great with
+
+Azkar is a standalone app and does not integrate with other apps.
+
+## Roadmap
+
+- English translations of the azkar
+- Home screen widget with the next prayer and current azkar
+- Qibla direction
+- Optional adhan sounds
+- Additional languages for the interface
+- Backup and restore of settings
+
+## Build from source
+
+Prerequisites: Node.js 20 or newer, npm, JDK 17 and the Android SDK.
 
 ```bash
 npm ci
+npm test              # unit tests
+npm run typecheck     # TypeScript check
+npm start             # development server
 ```
 
-`npm ci` installs the exact versions pinned in `package-lock.json`. To add a package later, use `npx expo install <package>` so it picks a version compatible with the Expo SDK.
-
-### 4. Configuration
-
-None. The app has no API keys or `.env` file. Location, settings and progress stay on the device.
-
-### 5. Run the app
-
-Start the dev server:
+Release APK (the `android/` folder is generated by Expo and is not committed):
 
 ```bash
-npx expo start
+npm run build:android
 ```
 
-Scan the QR code with Expo Go (Android) or the Camera app (iOS). Expo Go is fine for the screens, prayer times and standard reminders, but **custom notification sounds and the exact alarm permission only work in a development build**:
+The APK is written to `android/app/build/outputs/apk/release/app-release.apk`. It bundles the JavaScript, so it runs without a development server.
 
-```bash
-# Local development build (needs Android Studio, or Xcode on macOS)
-npx expo run:android
-npx expo run:ios
+Release signing reads these environment variables (or Gradle properties of the same name):
 
-# Or build in the cloud with EAS
-npx eas-cli@latest build --profile development --platform android
+```
+RELEASE_STORE_FILE
+RELEASE_STORE_PASSWORD
+RELEASE_KEY_ALIAS
+RELEASE_KEY_PASSWORD
 ```
 
-The `ios/` and `android/` folders are generated by these commands (Continuous Native Generation) and aren't committed. Configure native behaviour in `app.json` instead.
+If any of them is missing, the build falls back to the debug key so anyone can still build it.
 
-The commands are the same on Windows, macOS and Linux. iOS builds need macOS, or EAS.
+## Tech stack
 
-### 6. Run the tests
+TypeScript, React Native with Expo (SDK 58), Expo Router, expo-notifications, expo-location, expo-background-task, adhan, AsyncStorage, Jest.
 
-```bash
-npm test             # Jest unit tests
-npx tsc --noEmit     # type check
-```
+## Support
 
-### Replacing the reminder sounds
+Found a problem or have an idea? Open a GitHub issue.
 
-The files in `assets/sounds/` are placeholder chimes. Replace them with real recordings that keep the same names (`subhanallah.wav`, `alhamdulillah.wav`, `allahuakbar.wav`, `lailahaillallah.wav`). Keep each file under 30 seconds, then rebuild the app.
+## License
+
+Released under the [MIT License](LICENSE).

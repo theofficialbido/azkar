@@ -45,3 +45,12 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# release artifacts and signing
+*.apk
+*.aab
+*.keystore
+signing.env
+local.properties
+build/
+.gradle/
