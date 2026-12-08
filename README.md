@@ -31,6 +31,7 @@ Azkar calculates prayer times on your device from your location and shows the ri
 - Tap counters for azkar that are repeated, with haptic feedback and daily progress.
 - Arabic text with transliteration and a Qur'an or hadith reference for each entry (79 azkar).
 - Light and dark themes.
+- Automatic updates: the app checks GitHub Releases at most once a day (can be turned off in Settings > Updates), tells you when a newer version exists, and downloads and installs it on request. Android itself refuses an update that is signed with a different key than the installed app, and the app only offers `.apk` assets from the configured repository over HTTPS.
 
 ## Screenshots
 
@@ -54,7 +55,7 @@ Requires Android 7.0 or newer.
 
 ## Privacy and permissions
 
-Azkar has no account, no analytics and no backend. Settings, location and counter progress are stored only on your device. Prayer times are calculated locally. The only network use is converting a city name to coordinates (and coordinates to a place name) through the location service of your device's operating system.
+Azkar has no account, no analytics and no backend. Settings, location and counter progress are stored only on your device. Prayer times are calculated locally. Update checks contact `api.github.com` (and download from `github.com` when you choose to update); no personal data is sent. This can be turned off in Settings > Updates. Apart from that, the only network use is converting a city name to coordinates (and coordinates to a place name) through the location service of your device's operating system.
 
 | Permission | Why it is needed |
 |---|---|
@@ -62,6 +63,7 @@ Azkar has no account, no analytics and no backend. Settings, location and counte
 | Notifications | Show azkar and dhikr reminders. |
 | Exact alarms (`SCHEDULE_EXACT_ALARM`) | Deliver reminders at the scheduled minute rather than late. |
 | Run at startup / wake lock | Used by the background task so the reminder schedule is restored after a reboot. |
+| Install packages (`REQUEST_INSTALL_PACKAGES`) | Let you install a downloaded update. Android asks you to confirm each install and to allow installs from Azkar the first time. |
 | Vibration | Notification and counter haptics. |
 
 ## Works great with
@@ -107,9 +109,11 @@ RELEASE_KEY_PASSWORD
 
 If any of them is missing, the build falls back to the debug key so anyone can still build it.
 
+The update repository is set in `app.json` under `expo.extra.updateRepo` so forks can point it at their own releases.
+
 ## Tech stack
 
-TypeScript, React Native with Expo (SDK 58), Expo Router, expo-notifications, expo-location, expo-background-task, adhan, AsyncStorage, Jest.
+TypeScript, React Native with Expo (SDK 58), Expo Router, expo-notifications, expo-location, expo-background-task, expo-file-system, adhan, AsyncStorage, Jest.
 
 ## Support
 

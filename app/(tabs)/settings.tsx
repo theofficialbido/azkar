@@ -16,6 +16,14 @@ import {
   scheduleTestNotification,
 } from '../../src/lib/scheduler';
 import { useSettings } from '../../src/lib/settings';
+import {
+  checkForUpdate,
+  currentVersion,
+  getLastChecked,
+  openPrompt,
+  updatesSupported,
+  useUpdateUi,
+} from '../../src/lib/updater';
 import type { Coords, Madhab, NotificationKind, Settings } from '../../src/types';
 
 const KINDS: { kind: NotificationKind; label: string; hint: string }[] = [
@@ -44,6 +52,10 @@ export default function SettingsScreen() {
   const [locDenied, setLocDenied] = useState(false);
   const [notifOff, setNotifOff] = useState(false);
   const [exactOff, setExactOff] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<string | null>(null);
+  const [lastChecked, setLastChecked] = useState<number | null>(null);
+  const { available } = useUpdateUi();
 
   // Re-check permissions whenever the tab regains focus (e.g. back from system Settings).
   useFocusEffect(
@@ -62,6 +74,11 @@ export default function SettingsScreen() {
           })
           .catch(() => {});
       }
+      getLastChecked()
+        .then((t) => {
+          if (active) setLastChecked(t);
+        })
+        .catch(() => {});
       return () => {
         active = false;
       };
@@ -152,6 +169,20 @@ export default function SettingsScreen() {
       }
     } catch {
       setStatus('Could not open the alarm settings.');
+    }
+  };
+
+  const checkNow = async () => {
+    setChecking(true);
+    setUpdateStatus(null);
+    try {
+      const r = await checkForUpdate(true);
+      if (r.status === 'available') setUpdateStatus(`Version ${r.release.version} is available`);
+      else if (r.status === 'error') setUpdateStatus(r.message);
+      else setUpdateStatus("You're up to date");
+      setLastChecked(await getLastChecked());
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -348,6 +379,48 @@ export default function SettingsScreen() {
           <Text style={[styles.buttonText, { color: c.accent }]}>Send test notification (10s)</Text>
         </Pressable>
         {status && <Text style={[styles.status, { color: c.muted }]}>{status}</Text>}
+
+        {updatesSupported && (
+          <>
+            <Text style={[styles.header, { color: c.muted }]}>UPDATES</Text>
+            <View style={card}>
+              <View style={styles.between}>
+                <Text style={[styles.rowText, { color: c.text }]}>Current version</Text>
+                <Text style={{ color: c.muted }}>{currentVersion}</Text>
+              </View>
+              <View style={[styles.between, { marginTop: 12 }]}>
+                <Text style={[styles.rowText, styles.flex, { color: c.text }]}>Check for updates automatically</Text>
+                <Switch
+                  value={settings.autoCheckUpdates}
+                  onValueChange={(autoCheckUpdates) => change({ autoCheckUpdates })}
+                  accessibilityLabel="Check for updates automatically"
+                  trackColor={{ true: c.accent }}
+                />
+              </View>
+              <Pressable
+                onPress={checkNow}
+                disabled={checking}
+                accessibilityRole="button"
+                style={[styles.button, { backgroundColor: c.accent, opacity: checking ? 0.6 : 1 }]}
+              >
+                <Text style={[styles.buttonText, { color: c.onAccent }]}>{checking ? 'Checking...' : 'Check now'}</Text>
+              </Pressable>
+              {updateStatus && <Text style={[styles.status, { color: c.text }]}>{updateStatus}</Text>}
+              {available && (
+                <Pressable
+                  onPress={openPrompt}
+                  accessibilityRole="button"
+                  style={[styles.button, { backgroundColor: c.cardAlt }]}
+                >
+                  <Text style={[styles.buttonText, { color: c.accent }]}>Update to {available.version}</Text>
+                </Pressable>
+              )}
+              <Text style={[styles.status, { color: c.muted }]}>
+                {lastChecked ? `Last checked ${new Date(lastChecked).toLocaleString()}` : 'Never checked'}
+              </Text>
+            </View>
+          </>
+        )}
 
         {state && (
           <>

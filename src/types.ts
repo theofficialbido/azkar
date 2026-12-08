@@ -78,6 +78,8 @@ export interface Settings {
   sleepTime: string | null;
   /** 3–5 random short-dhikr reminders between 9am and 9pm each day. */
   randomDhikr: boolean;
+  /** Check GitHub Releases for a newer version (at most once a day). */
+  autoCheckUpdates: boolean;
 }
 
 export interface CurrentPeriod {

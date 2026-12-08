@@ -18,6 +18,7 @@ export const defaultSettings: Settings = {
   },
   sleepTime: null,
   randomDhikr: true,
+  autoCheckUpdates: true,
 };
 
 /** Deep-merge (one level into notifications) stored/partial settings over the defaults. */
@@ -53,6 +54,8 @@ function validate(s: Settings): Settings {
     notifications,
     sleepTime: typeof s.sleepTime === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(s.sleepTime) ? s.sleepTime : null,
     randomDhikr: typeof s.randomDhikr === 'boolean' ? s.randomDhikr : defaultSettings.randomDhikr,
+    autoCheckUpdates:
+      typeof s.autoCheckUpdates === 'boolean' ? s.autoCheckUpdates : defaultSettings.autoCheckUpdates,
   };
 }
 

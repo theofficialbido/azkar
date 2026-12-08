@@ -12,6 +12,9 @@ import { AppState, Platform } from 'react-native';
 import { registerBackgroundTask } from '../src/lib/background';
 import { configureNotificationHandler, rescheduleAll } from '../src/lib/scheduler';
 import { useTheme } from '../src/components/theme';
+import { UpdatePrompt } from '../src/components/UpdatePrompt';
+import { loadSettings } from '../src/lib/settings';
+import { maybeAutoCheck, openPrompt } from '../src/lib/updater';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -38,8 +41,19 @@ export default function RootLayout() {
     rescheduleAll().catch(() => {});
     registerBackgroundTask().catch(() => {});
 
+    // Automatic update check: throttled to once per 24 h inside maybeAutoCheck.
+    const autoCheck = () => {
+      loadSettings()
+        .then((st) => maybeAutoCheck(st.autoCheckUpdates))
+        .catch(() => {});
+    };
+    autoCheck();
+
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') rescheduleAll().catch(() => {});
+      if (state === 'active') {
+        rescheduleAll().catch(() => {});
+        autoCheck();
+      }
     });
     return () => sub.remove();
   }, []);
@@ -52,7 +66,13 @@ export default function RootLayout() {
     const id = lastResponse.notification.request.identifier;
     if (handled.current === id) return;
     handled.current = id;
-    const data = lastResponse.notification.request.content.data as { categoryId?: string } | undefined;
+    const data = lastResponse.notification.request.content.data as
+      | { categoryId?: string; updateVersion?: string }
+      | undefined;
+    if (data?.updateVersion) {
+      openPrompt();
+      return;
+    }
     // navigate (not push) so repeated taps don't stack duplicate screens.
     if (data?.categoryId) router.navigate(`/category/${data.categoryId}`);
   }, [lastResponse, router, ready]);
@@ -73,6 +93,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Azkar' }} />
         <Stack.Screen name="category/[id]" options={{ title: '', headerBackButtonDisplayMode: 'minimal' }} />
       </Stack>
+      <UpdatePrompt />
     </>
   );
 }

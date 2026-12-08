@@ -1,6 +1,8 @@
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { rescheduleAll } from './scheduler';
+import { loadSettings } from './settings';
+import { maybeAutoCheck } from './updater';
 
 export const BACKGROUND_TASK = 'azkar-reschedule';
 
@@ -8,6 +10,8 @@ export const BACKGROUND_TASK = 'azkar-reschedule';
 TaskManager.defineTask(BACKGROUND_TASK, async () => {
   try {
     await rescheduleAll();
+    // Update check is throttled to once per 24 h and never fails the task.
+    await maybeAutoCheck((await loadSettings()).autoCheckUpdates, true);
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;
