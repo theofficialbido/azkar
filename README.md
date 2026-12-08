@@ -35,7 +35,16 @@ Azkar calculates prayer times on your device from your location and shows the ri
 
 ## Screenshots
 
-No screenshots are included in the repository yet.
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/now.png" alt="What to read now, and the next prayer" width="200"><br><sub>What to read now, and the next prayer</sub></td>
+    <td align="center"><img src="docs/screenshots/directory.png" alt="Every collection, Arabic and English" width="200"><br><sub>Every collection, Arabic and English</sub></td>
+    <td align="center"><img src="docs/screenshots/updates.png" alt="Settings, with built-in updates" width="200"><br><sub>Settings, with built-in updates</sub></td>
+    <td align="center"><img src="docs/screenshots/welcome.png" alt="Location stays on your device" width="200"><br><sub>Location stays on your device</sub></td>
+  </tr>
+</table>
+
+Prayer times shown for central Cairo.
 
 ## Download and install
 
