@@ -31,6 +31,7 @@
     "plugins": [
       "expo-router",
       "./plugins/withReleaseSigning",
+      "./plugins/withRoomKeepRules",
       "expo-background-task",
       "expo-font",
       [
