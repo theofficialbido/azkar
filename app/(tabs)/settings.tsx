@@ -439,7 +439,11 @@ export default function SettingsScreen() {
         {state && (
           <>
             <Text style={[styles.header, { color: c.muted }]}>TODAY'S PRAYER TIMES</Text>
-            <PrayerTimesRow times={state.today} next={state.period.nextPrayer.name} />
+            <PrayerTimesRow
+              times={state.today}
+              next={state.period.nextPrayer.name}
+              nextTime={state.period.nextPrayer.time}
+            />
           </>
         )}
       </ScrollView>

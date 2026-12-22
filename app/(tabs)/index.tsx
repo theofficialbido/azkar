@@ -171,7 +171,7 @@ export default function NowScreen() {
           <Countdown target={period.nextPrayer.time} />
         </View>
 
-        <PrayerTimesRow times={state.today} next={period.nextPrayer.name} />
+        <PrayerTimesRow times={state.today} next={period.nextPrayer.name} nextTime={period.nextPrayer.time} />
 
         <Text style={[styles.section, { color: c.text }]}>{category.title}</Text>
         {azkar.map((t) => (
