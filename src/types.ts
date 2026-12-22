@@ -89,5 +89,7 @@ export interface CurrentPeriod {
   postPrayer: boolean;
   /** Most recent prayer that has started (for post-prayer card). */
   lastPrayer: PrayerName | null;
+  /** When it started; null without yesterday's times before Fajr. */
+  lastPrayerTime: Date | null;
   nextPrayer: { name: PrayerName; time: Date };
 }
