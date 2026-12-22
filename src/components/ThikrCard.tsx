@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Thikr } from '../types';
 import { FONT_AR, useTheme } from './theme';
 
@@ -25,7 +25,12 @@ export const ThikrCard = memo(function ThikrCard({ thikr, remaining, onTap, onRe
 
   const handleReset = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    onReset(thikr);
+    // Ask only when a repeated count would be lost; a single one is just tapped again.
+    if (thikr.count === 1 || remaining === thikr.count) return onReset(thikr);
+    Alert.alert('Reset this counter?', `This clears ${thikr.count - remaining} of ${thikr.count}.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Reset', style: 'destructive', onPress: () => onReset(thikr) },
+    ]);
   };
 
   return (
