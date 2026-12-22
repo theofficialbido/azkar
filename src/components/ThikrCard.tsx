@@ -75,7 +75,7 @@ export const ThikrCard = memo(function ThikrCard({ thikr, remaining, onTap, onRe
           ]}
         >
           {/* White on the light gold is too faint, so the tick uses dark ink, like the "Now" badge. */}
-          <Text style={[styles.counterText, { color: done ? '#1B2622' : c.onAccent }]}>{done ? '✓' : remaining}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={[styles.counterText, { color: done ? '#1B2622' : c.onAccent }]}>{done ? '✓' : remaining}</Text>
         </Pressable>
         <Text style={[styles.hint, { color: c.muted }]}>
           {done
