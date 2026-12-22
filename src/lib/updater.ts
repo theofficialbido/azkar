@@ -33,9 +33,16 @@ interface UpdateState {
   lastChecked: number | null;
   skippedVersion: string | null;
   notifiedVersion: string | null;
+  /** A background check found an update and the prompt has not been shown yet. */
+  promptPending: boolean;
 }
 
-const emptyState: UpdateState = { lastChecked: null, skippedVersion: null, notifiedVersion: null };
+const emptyState: UpdateState = {
+  lastChecked: null,
+  skippedVersion: null,
+  notifiedVersion: null,
+  promptPending: false,
+};
 
 async function loadState(): Promise<UpdateState> {
   try {
@@ -45,6 +52,7 @@ async function loadState(): Promise<UpdateState> {
       lastChecked: typeof s.lastChecked === 'number' ? s.lastChecked : null,
       skippedVersion: typeof s.skippedVersion === 'string' ? s.skippedVersion : null,
       notifiedVersion: typeof s.notifiedVersion === 'string' ? s.notifiedVersion : null,
+      promptPending: s.promptPending === true,
     };
   } catch {
     return { ...emptyState };
@@ -125,7 +133,7 @@ export async function checkForUpdate(manual: boolean): Promise<CheckResult> {
   if (!updatesSupported) return { status: 'up-to-date' };
   try {
     const release = await fetchLatest();
-    const state = await patchState({ lastChecked: Date.now() });
+    const state = await patchState({ lastChecked: Date.now(), promptPending: false });
     if (!release || !isNewer(release.version, currentVersion)) {
       setUi({ available: null, prompt: false });
       return { status: 'up-to-date' };
@@ -152,11 +160,15 @@ export async function maybeAutoCheck(enabled: boolean, background = false): Prom
   if (!updatesSupported || !enabled) return;
   try {
     const state = await loadState();
-    if (!isCheckDue(state.lastChecked, Date.now())) return;
+    const showPending = state.promptPending && !background;
+    if (!showPending && !isCheckDue(state.lastChecked, Date.now())) return;
     const result = await checkForUpdate(false);
     if (result.status !== 'available') return;
     // In the background the prompt cannot be shown; it opens next time the app does.
-    if (background) setUi({ prompt: false });
+    if (background) {
+      setUi({ prompt: false });
+      await patchState({ promptPending: true });
+    }
     const after = await loadState();
     if (after.notifiedVersion === result.release.version) return;
     await notifyUpdate(result.release);
