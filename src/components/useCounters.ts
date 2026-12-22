@@ -66,12 +66,18 @@ export function useCounters(categoryId: string, azkar: Thikr[]) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const key = storageKey(dateKey, categoryId);
 
-  // Roll over to the new day when the app returns to the foreground.
+  // Roll over to the new day when the app returns to the foreground, or while it stays open.
+  // Done cards ignore taps, so a tap alone would never move them off yesterday's key.
   useEffect(() => {
+    const roll = () => setDateKey(localDateKey());
+    const id = setInterval(roll, 30000);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') setDateKey(localDateKey());
+      if (s === 'active') roll();
     });
-    return () => sub.remove();
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
   }, []);
 
   useEffect(() => {
