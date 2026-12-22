@@ -25,6 +25,8 @@ export interface PlannedNotification {
 
 const MAX_SCHEDULED = 60; // iOS allows 64 pending local notifications.
 const MIN = 60 * 1000;
+// Without exact alarms Android may deliver this late; cancelling sooner would lose the reminder.
+const LATE_GRACE = 60 * MIN;
 const PRAYERS: PrayerName[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const PRAYER_LABEL: Record<PrayerName, string> = {
   fajr: 'Fajr',
@@ -240,8 +242,12 @@ async function doReschedule(settings?: Settings): Promise<number> {
   const perm = await N.getPermissionsAsync();
   // Cancel only our reminders, so a pending test notification survives a reschedule.
   const pending = await N.getAllScheduledNotificationsAsync();
+  const now = Date.now();
   for (const r of pending) {
-    if (!r.content.data?.test) await N.cancelScheduledNotificationAsync(r.identifier);
+    // Our identifiers end in the due time. An overdue one still pending has yet to be delivered.
+    const due = Number(r.identifier.split('-').pop());
+    const late = due <= now && now - due < LATE_GRACE;
+    if (!r.content.data?.test && !late) await N.cancelScheduledNotificationAsync(r.identifier);
   }
   if (!perm.granted) return 0;
 
