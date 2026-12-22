@@ -246,7 +246,11 @@ async function doReschedule(settings?: Settings): Promise<number> {
   for (const r of pending) {
     // Our identifiers end in the due time. An overdue one still pending has yet to be delivered.
     const due = Number(r.identifier.split('-').pop());
-    const late = due <= now && now - due < LATE_GRACE;
+    // Kept only while these settings still ask for it, so one just turned off stays off.
+    const late =
+      due <= now &&
+      now - due < LATE_GRACE &&
+      buildSchedule(new Date(due - 1), s).some((p) => p.id === r.identifier);
     if (!r.content.data?.test && !late) await N.cancelScheduledNotificationAsync(r.identifier);
   }
   if (!perm.granted) return 0;
