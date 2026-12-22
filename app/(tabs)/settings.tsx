@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CitySearch } from '../../src/components/CitySearch';
 import { PrayerTimesRow } from '../../src/components/PrayerTimesRow';
@@ -57,30 +57,38 @@ export default function SettingsScreen() {
   const [lastChecked, setLastChecked] = useState<number | null>(null);
   const { available } = useUpdateUi();
 
-  // Re-check permissions whenever the tab regains focus (e.g. back from system Settings).
+  // Re-check permissions when the tab regains focus, and when the app resumes on it (back from
+  // system Settings, which doesn't change navigation focus).
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      Notifications.getPermissionsAsync()
-        .then((p) => {
-          if (active) setNotifOff(!p.granted);
-        })
-        .catch(() => {});
-      // Android 12+ may deliver reminders late without exact alarms; Android 14+ denies them by default.
-      if (Platform.OS === 'android') {
-        Notifications.getExactAlarmPermissionsAsync()
+      const refresh = () => {
+        Notifications.getPermissionsAsync()
           .then((p) => {
-            if (active) setExactOff(!p.granted);
+            if (active) setNotifOff(!p.granted);
           })
           .catch(() => {});
-      }
-      getLastChecked()
-        .then((t) => {
-          if (active) setLastChecked(t);
-        })
-        .catch(() => {});
+        // Android 12+ may deliver reminders late without exact alarms; Android 14+ denies them by default.
+        if (Platform.OS === 'android') {
+          Notifications.getExactAlarmPermissionsAsync()
+            .then((p) => {
+              if (active) setExactOff(!p.granted);
+            })
+            .catch(() => {});
+        }
+        getLastChecked()
+          .then((t) => {
+            if (active) setLastChecked(t);
+          })
+          .catch(() => {});
+      };
+      refresh();
+      const sub = AppState.addEventListener('change', (s) => {
+        if (s === 'active') refresh();
+      });
       return () => {
         active = false;
+        sub.remove();
       };
     }, []),
   );
