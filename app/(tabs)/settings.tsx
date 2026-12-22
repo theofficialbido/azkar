@@ -112,6 +112,13 @@ export default function SettingsScreen() {
     })).catch(saveFailed);
   };
 
+  // Ask first so the reschedule triggered by update() can actually schedule.
+  const saveCoords = async (coords: Coords) => {
+    const granted = await ensureNotificationPermission().catch(() => false);
+    setNotifOff(!granted);
+    await update({ coords });
+  };
+
   const updateLocation = async () => {
     setBusy(true);
     setLocDenied(false);
@@ -119,7 +126,7 @@ export default function SettingsScreen() {
     try {
       const result = await requestLocation();
       if (result.status === 'ok') {
-        await update({ coords: result.coords });
+        await saveCoords(result.coords);
         setLocStatus('Location updated');
       } else if (result.status === 'denied') {
         setLocDenied(true);
@@ -139,7 +146,7 @@ export default function SettingsScreen() {
   };
 
   const setCity = async (coords: Coords) => {
-    await update({ coords });
+    await saveCoords(coords);
     setLocDenied(false);
     setLocStatus('Location updated');
   };
