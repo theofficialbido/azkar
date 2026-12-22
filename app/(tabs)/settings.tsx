@@ -5,7 +5,7 @@ import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CitySearch } from '../../src/components/CitySearch';
 import { PrayerTimesRow } from '../../src/components/PrayerTimesRow';
-import { useTheme } from '../../src/components/theme';
+import { formatTime, useTheme } from '../../src/components/theme';
 import { usePrayerState } from '../../src/components/usePrayerState';
 import { requestLocation } from '../../src/lib/location';
 import { CALC_METHODS } from '../../src/lib/prayerTimes';
@@ -33,12 +33,11 @@ const KINDS: { kind: NotificationKind; label: string; hint: string }[] = [
   { kind: 'sleep', label: 'Before sleep', hint: '' },
 ];
 
-const SLEEP_PRESETS: { label: string; value: string | null }[] = [
-  { label: 'Isha + 2h', value: null },
-  { label: '21:00', value: '21:00' },
-  { label: '22:00', value: '22:00' },
-  { label: '23:00', value: '23:00' },
-];
+const SLEEP_PRESETS: (string | null)[] = [null, '21:00', '22:00', '23:00'];
+
+// Clock times follow the phone's 12/24-hour format, like the prayer times.
+const sleepLabel = (value: string | null) =>
+  value === null ? 'Isha + 2h' : formatTime(new Date(2000, 0, 1, Number(value.slice(0, 2))));
 
 const MAX_OFFSET = 120;
 
@@ -344,18 +343,18 @@ export default function SettingsScreen() {
               )}
               {pref.enabled && kind === 'sleep' && (
                 <View style={styles.chips}>
-                  {SLEEP_PRESETS.map((p) => {
-                    const active = settings.sleepTime === p.value;
+                  {SLEEP_PRESETS.map((value) => {
+                    const active = settings.sleepTime === value;
                     return (
                       <Pressable
-                        key={p.label}
-                        onPress={() => change({ sleepTime: p.value })}
+                        key={value ?? 'auto'}
+                        onPress={() => change({ sleepTime: value })}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
                         style={[styles.chip, { backgroundColor: active ? c.accent : c.cardAlt }]}
                       >
                         <Text style={{ color: active ? c.onAccent : c.text, fontSize: 13, fontWeight: '600' }}>
-                          {p.label}
+                          {sleepLabel(value)}
                         </Text>
                       </Pressable>
                     );
