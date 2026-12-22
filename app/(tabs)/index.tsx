@@ -1,6 +1,6 @@
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { azkarFor } from '../../src/components/azkarData';
 import { CitySearch } from '../../src/components/CitySearch';
@@ -36,10 +36,14 @@ export default function NowScreen() {
   // Ask first so the reschedule triggered by update() can actually schedule.
   const saveCoords = async (coords: Coords) => {
     const granted = await ensureNotificationPermission().catch(() => false);
-    if (!granted) {
-      setMessage('Notifications are off, so reminders will not be sent. You can enable them in Settings.');
-    }
     await update({ coords });
+    // An alert, because saving the location replaces the onboarding screen.
+    if (!granted) {
+      Alert.alert('Notifications are off', 'Reminders will not be sent until you allow notifications.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => Linking.openSettings().catch(() => {}) },
+      ]);
+    }
   };
 
   const enableLocation = async () => {
