@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
-import { geocodeCity, requestLocation } from '../location';
+import { Platform } from 'react-native';
+import { geocodeCity, LocationPermissionNeededError, requestLocation } from '../location';
 
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
@@ -18,7 +19,19 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.resetAllMocks();
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+describe('city search without location permission', () => {
+  it('says permission is needed on Android instead of blaming the connection', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mock.getForegroundPermissionsAsync.mockResolvedValue({ granted: false } as any);
+    await expect(geocodeCity('Cairo')).rejects.toThrow(LocationPermissionNeededError);
+    expect(mock.geocodeAsync).not.toHaveBeenCalled();
+  });
+});
 
 describe('geocoder that never answers', () => {
   it('fails the city lookup instead of hanging', async () => {

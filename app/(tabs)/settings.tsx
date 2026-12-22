@@ -117,8 +117,8 @@ export default function SettingsScreen() {
         setLocDenied(true);
         setLocStatus(
           result.canAskAgain
-            ? 'Location permission was denied. Try again or set your city below.'
-            : 'Location access is off for Azkar. Enable it in Settings or set your city below.',
+            ? 'Location permission was denied. Azkar needs it to find your location or search for a city. Please try again.'
+            : 'Location access is off for Azkar. Enable it in Settings to use your location or search for a city.',
         );
       } else {
         setLocStatus('Could not get your location. Please try again or set your city below.');

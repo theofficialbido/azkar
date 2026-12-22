@@ -54,8 +54,8 @@ export default function NowScreen() {
         setDenied(true);
         setMessage(
           result.canAskAgain
-            ? 'Location permission was denied. You can try again or enter your city below.'
-            : 'Location access is off for Azkar. Enable it in Settings or enter your city below.',
+            ? 'Location permission was denied. Azkar needs it to find your location or search for a city. Please try again.'
+            : 'Location access is off for Azkar. Enable it in Settings to use your location or search for a city.',
         );
       } else {
         setMessage('Could not get your location. Please try again or enter your city below.');

@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 import type { Coords } from '../types';
 
 export type LocationResult =
@@ -62,13 +63,20 @@ export async function requestLocation(): Promise<LocationResult> {
   }
 }
 
+/** Android's geocoder refuses to run without location permission (approximate is enough). */
+export class LocationPermissionNeededError extends Error {}
+
 /**
- * Manual fallback: resolve a typed city name (e.g. "Cairo, Egypt") to coordinates. Needs no permission.
- * Returns null when nothing matches; throws when the lookup itself fails (e.g. offline).
+ * Manual fallback: resolve a typed city name (e.g. "Cairo, Egypt") to coordinates. Needs location
+ * permission on Android. Returns null when nothing matches; throws when the lookup itself fails
+ * (e.g. offline).
  */
 export async function geocodeCity(query: string): Promise<Coords | null> {
   const q = query.trim();
   if (!q) return null;
+  if (Platform.OS === 'android' && !(await Location.getForegroundPermissionsAsync()).granted) {
+    throw new LocationPermissionNeededError();
+  }
   const [hit] = await withTimeout(Location.geocodeAsync(q));
   if (!hit) return null;
   const { latitude, longitude } = hit;
