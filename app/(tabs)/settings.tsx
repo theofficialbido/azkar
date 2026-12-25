@@ -248,7 +248,7 @@ export default function SettingsScreen() {
             </Pressable>
           )}
           <CitySearch onFound={setCity} disabled={busy || loading} />
-          {locStatus && <Text style={[styles.status, { color: c.muted }]}>{locStatus}</Text>}
+          {locStatus && <Text accessibilityLiveRegion="polite" style={[styles.status, { color: c.muted }]}>{locStatus}</Text>}
         </View>
 
         <Text style={[styles.header, { color: c.muted }]}>CALCULATION METHOD</Text>
@@ -390,7 +390,7 @@ export default function SettingsScreen() {
         <Pressable onPress={sendTest} accessibilityRole="button" style={[styles.button, styles.testButton, { borderColor: c.accent }]}>
           <Text style={[styles.buttonText, { color: c.accent }]}>Send test notification (10s)</Text>
         </Pressable>
-        {status && <Text style={[styles.status, { color: c.muted }]}>{status}</Text>}
+        {status && <Text accessibilityLiveRegion="polite" style={[styles.status, { color: c.muted }]}>{status}</Text>}
 
         {updatesSupported && (
           <>
@@ -417,7 +417,7 @@ export default function SettingsScreen() {
               >
                 <Text style={[styles.buttonText, { color: c.onAccent }]}>{checking ? 'Checking...' : 'Check now'}</Text>
               </Pressable>
-              {updateStatus && <Text style={[styles.status, { color: c.text }]}>{updateStatus}</Text>}
+              {updateStatus && <Text accessibilityLiveRegion="polite" style={[styles.status, { color: c.text }]}>{updateStatus}</Text>}
               {available && (
                 <Pressable
                   onPress={openPrompt}
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 15, fontWeight: '700' },
   testButton: { borderWidth: 1.5, marginTop: 18 },
   segment: { flexDirection: 'row', borderRadius: 12, padding: 4 },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 9 },
+  segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: 10, borderRadius: 9 },
   stepper: { flexDirection: 'row', gap: 10 },
   step: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 20, fontWeight: '600' },

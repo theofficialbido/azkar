@@ -74,7 +74,7 @@ export function CitySearch({ onFound, disabled }: Props) {
       >
         <Text style={[styles.buttonText, { color: c.accent }]}>{busy ? 'Searching...' : 'Set city'}</Text>
       </Pressable>
-      {note && <Text style={[styles.note, { color: c.danger }]}>{note}</Text>}
+      {note && <Text accessibilityLiveRegion="polite" style={[styles.note, { color: c.danger }]}>{note}</Text>}
     </View>
   );
 }

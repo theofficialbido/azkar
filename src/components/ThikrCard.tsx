@@ -49,7 +49,7 @@ export const ThikrCard = memo(function ThikrCard({ thikr, remaining, onTap, onRe
           onPress={() => setShowVirtue((v) => !v)}
           accessibilityRole="button"
           accessibilityState={{ expanded: showVirtue }}
-          hitSlop={8}
+          hitSlop={14}
         >
           <Text style={[styles.virtue, { color: c.muted }]} numberOfLines={showVirtue ? undefined : 1}>
             {showVirtue ? '' : 'Virtue: '}

@@ -117,7 +117,7 @@ export default function NowScreen() {
                   {busy ? 'Locating...' : 'Use my location'}
                 </Text>
               </Pressable>
-              {message && <Text style={[styles.message, { color: c.danger }]}>{message}</Text>}
+              {message && <Text accessibilityLiveRegion="polite" style={[styles.message, { color: c.danger }]}>{message}</Text>}
               {denied && (
                 <Pressable
                   onPress={() => Linking.openSettings().catch(() => {})}
