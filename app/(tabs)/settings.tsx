@@ -15,7 +15,7 @@ import {
   scheduleTestDhikr,
   scheduleTestNotification,
 } from '../../src/lib/scheduler';
-import { useSettings } from '../../src/lib/settings';
+import { MAX_OFFSET, useSettings } from '../../src/lib/settings';
 import {
   checkForUpdate,
   currentVersion,
@@ -38,8 +38,6 @@ const SLEEP_PRESETS: (string | null)[] = [null, '21:00', '22:00', '23:00'];
 // Clock times follow the phone's 12/24-hour format, like the prayer times.
 const sleepLabel = (value: string | null) =>
   value === null ? 'Isha + 2h' : formatTime(new Date(2000, 0, 1, Number(value.slice(0, 2))));
-
-const MAX_OFFSET = 120;
 
 export default function SettingsScreen() {
   const c = useTheme();

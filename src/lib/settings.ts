@@ -33,6 +33,10 @@ function merge(stored: Partial<Settings> | null): Settings {
 
 const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
+/** The largest reminder offset the app offers, in minutes. */
+export const MAX_OFFSET = 120;
+const MAX_LABEL = 100;
+
 /** Replace corrupt or unknown persisted values with defaults so they cannot crash prayer-time math. */
 function validate(s: Settings): Settings {
   const c = s.coords as Coords | null;
@@ -44,13 +48,22 @@ function validate(s: Settings): Settings {
     const p = notifications[k];
     notifications[k] = {
       enabled: typeof p.enabled === 'boolean' ? p.enabled : defaultSettings.notifications[k].enabled,
-      offsetMinutes: isNum(p.offsetMinutes) ? p.offsetMinutes : defaultSettings.notifications[k].offsetMinutes,
+      offsetMinutes: isNum(p.offsetMinutes)
+        ? Math.min(MAX_OFFSET, Math.max(0, p.offsetMinutes))
+        : defaultSettings.notifications[k].offsetMinutes,
     };
   }
   return {
     calcMethod: CALC_METHODS.some((m) => m.value === s.calcMethod) ? s.calcMethod : defaultSettings.calcMethod,
     madhab: s.madhab === 'hanafi' ? 'hanafi' : 'shafi',
-    coords: coordsOk ? c : null,
+    // The label is shown as text, where anything but a string would crash the screen.
+    coords: coordsOk
+      ? {
+          latitude: c.latitude,
+          longitude: c.longitude,
+          label: typeof c.label === 'string' ? c.label.slice(0, MAX_LABEL) : undefined,
+        }
+      : null,
     notifications,
     sleepTime: typeof s.sleepTime === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(s.sleepTime) ? s.sleepTime : null,
     randomDhikr: typeof s.randomDhikr === 'boolean' ? s.randomDhikr : defaultSettings.randomDhikr,
