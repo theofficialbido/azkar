@@ -1,13 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { AppState } from 'react-native';
+import { parseCounts, type Counts } from '../lib/progressCounts';
 import { localDateKey, progressSlot } from '../lib/progressSlot';
 import { useSettings } from '../lib/settings';
 import type { Thikr } from '../types';
 
 const storageKey = (slot: string, categoryId: string) => `azkar.progress.${slot}.${categoryId}`;
 
-type Counts = Record<string, number>;
 const EMPTY: Counts = {};
 
 // Module-level store so every screen using the hook shares the same counts.
@@ -31,8 +31,8 @@ function entryFor(key: string): Entry {
     e = { data: EMPTY, loaded: false, pending: [] };
     cache.set(key, e);
     AsyncStorage.getItem(key)
-      .then((raw) => (raw ? (JSON.parse(raw) as Counts) : {}))
-      .catch(() => ({} as Counts))
+      .then(parseCounts)
+      .catch((): Counts => ({}))
       .then((stored) => {
         const entry = cache.get(key)!;
         // Replay taps/resets made while the read was in flight on top of the stored counts.
