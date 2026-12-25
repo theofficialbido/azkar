@@ -39,8 +39,11 @@ const isRepo = (repo: string) => /^[\w.-]+\/[\w.-]+$/.test(repo);
 /** Only HTTPS downloads from this repo's own GitHub release assets are accepted. */
 export function isTrustedAssetUrl(url: string, repo: string): boolean {
   if (!isRepo(repo)) return false;
-  const m = /^https:\/\/github\.com\/([^/?#]+)\/([^/?#]+)\/releases\/download\/[^?#]+$/.exec(url);
-  return !!m && `${m[1]}/${m[2]}`.toLowerCase() === repo.toLowerCase();
+  // Exactly <tag>/<file> after "download": a ".." segment would be resolved by the downloader and
+  // could end up in another repository.
+  const m = /^https:\/\/github\.com\/([^/?#\\]+)\/([^/?#\\]+)\/releases\/download\/([^/?#\\]+)\/([^/?#\\]+)$/.exec(url);
+  if (!m || [m[3], m[4]].some((part) => /^(\.|%2e){1,2}$/i.test(part))) return false;
+  return `${m[1]}/${m[2]}`.toLowerCase() === repo.toLowerCase();
 }
 
 /**

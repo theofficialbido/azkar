@@ -7,20 +7,23 @@ const ORDER: PrayerName[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 interface Props {
   times: PrayerTimesDay;
   next?: PrayerName | null;
+  /** When `next` happens; after Isha that is tomorrow's Fajr, not the one in `times`. */
+  nextTime?: Date;
 }
 
 /** Compact row of the five daily prayer times, highlighting the next one. */
-export function PrayerTimesRow({ times, next }: Props) {
+export function PrayerTimesRow({ times, next, nextTime }: Props) {
   const c = useTheme();
   return (
     <View style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
       {ORDER.map((name) => {
         const active = name === next;
+        const time = formatTime(active && nextTime ? nextTime : times[name]);
         return (
           <View
             key={name}
             accessible
-            accessibilityLabel={`${PRAYER_LABELS[name]} ${formatTime(times[name])}${active ? ', next prayer' : ''}`}
+            accessibilityLabel={`${PRAYER_LABELS[name]} ${time}${active ? ', next prayer' : ''}`}
             style={[styles.cell, active && { backgroundColor: c.accent }]}
           >
             <Text
@@ -35,7 +38,7 @@ export function PrayerTimesRow({ times, next }: Props) {
               adjustsFontSizeToFit
               style={[styles.time, { color: active ? c.onAccent : c.text }]}
             >
-              {formatTime(times[name])}
+              {time}
             </Text>
           </View>
         );

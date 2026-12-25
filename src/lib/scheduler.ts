@@ -8,6 +8,7 @@ import { getPrayerTimes } from './prayerTimes';
 // Native modules are required lazily so the pure schedule builder is importable
 // (and testable) without them.
 type NotificationsModule = typeof import('expo-notifications');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const getNotifications = (): NotificationsModule => require('expo-notifications');
 
 export interface PlannedNotification {
@@ -25,6 +26,8 @@ export interface PlannedNotification {
 
 const MAX_SCHEDULED = 60; // iOS allows 64 pending local notifications.
 const MIN = 60 * 1000;
+// Without exact alarms Android may deliver this late; cancelling sooner would lose the reminder.
+const LATE_GRACE = 60 * MIN;
 const PRAYERS: PrayerName[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const PRAYER_LABEL: Record<PrayerName, string> = {
   fajr: 'Fajr',
@@ -236,12 +239,21 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
 async function doReschedule(settings?: Settings): Promise<number> {
   const N = getNotifications();
   // Lazy require avoids a settings <-> scheduler import cycle.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const s: Settings = settings ?? (await require('./settings').loadSettings());
   const perm = await N.getPermissionsAsync();
   // Cancel only our reminders, so a pending test notification survives a reschedule.
   const pending = await N.getAllScheduledNotificationsAsync();
+  const now = Date.now();
   for (const r of pending) {
-    if (!r.content.data?.test) await N.cancelScheduledNotificationAsync(r.identifier);
+    // Our identifiers end in the due time. An overdue one still pending has yet to be delivered.
+    const due = Number(r.identifier.split('-').pop());
+    // Kept only while these settings still ask for it, so one just turned off stays off.
+    const late =
+      due <= now &&
+      now - due < LATE_GRACE &&
+      buildSchedule(new Date(due - 1), s).some((p) => p.id === r.identifier);
+    if (!r.content.data?.test && !late) await N.cancelScheduledNotificationAsync(r.identifier);
   }
   if (!perm.granted) return 0;
 

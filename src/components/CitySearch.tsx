@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { geocodeCity } from '../lib/location';
+import { geocodeCity, LocationPermissionNeededError } from '../lib/location';
 import type { Coords } from '../types';
 import { useTheme } from './theme';
 
@@ -10,7 +10,7 @@ interface Props {
   disabled?: boolean;
 }
 
-/** Manual city fallback for when location permission is denied or unavailable. */
+/** Manual city fallback for when a position fix is unavailable. */
 export function CitySearch({ onFound, disabled }: Props) {
   const c = useTheme();
   const [query, setQuery] = useState('');
@@ -25,8 +25,12 @@ export function CitySearch({ onFound, disabled }: Props) {
     let coords: Coords | null;
     try {
       coords = await geocodeCity(q);
-    } catch {
-      setNote('Could not look up that city. Check your connection and try again.');
+    } catch (e) {
+      setNote(
+        e instanceof LocationPermissionNeededError
+          ? 'Android only allows city search with location permission (approximate is enough). Allow it in your phone settings, then try again.'
+          : 'Could not look up that city. Check your connection and try again.',
+      );
       setBusy(false);
       return;
     }
@@ -70,7 +74,7 @@ export function CitySearch({ onFound, disabled }: Props) {
       >
         <Text style={[styles.buttonText, { color: c.accent }]}>{busy ? 'Searching...' : 'Set city'}</Text>
       </Pressable>
-      {note && <Text style={[styles.note, { color: c.danger }]}>{note}</Text>}
+      {note && <Text accessibilityLiveRegion="polite" style={[styles.note, { color: c.danger }]}>{note}</Text>}
     </View>
   );
 }

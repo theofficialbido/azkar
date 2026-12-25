@@ -4,14 +4,18 @@ import { formatCountdown, useTheme } from './theme';
 
 /** Live countdown to `target`; owns its 1s interval so the parent screen doesn't re-render. */
 export function Countdown({ target }: { target: Date }) {
+  // Keyed so a new target starts from the current time, not from the last tick.
+  return <Ticker key={target.getTime()} target={target} />;
+}
+
+function Ticker({ target }: { target: Date }) {
   const c = useTheme();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [target]);
+  }, []);
 
   return (
     <Text style={[styles.text, { color: c.accent }]} accessibilityRole="timer">

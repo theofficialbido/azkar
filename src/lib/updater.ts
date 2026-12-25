@@ -3,7 +3,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Linking, Platform } from 'react-native';
 import {
   CHECK_INTERVAL_MS,
@@ -33,9 +33,16 @@ interface UpdateState {
   lastChecked: number | null;
   skippedVersion: string | null;
   notifiedVersion: string | null;
+  /** A background check found an update and the prompt has not been shown yet. */
+  promptPending: boolean;
 }
 
-const emptyState: UpdateState = { lastChecked: null, skippedVersion: null, notifiedVersion: null };
+const emptyState: UpdateState = {
+  lastChecked: null,
+  skippedVersion: null,
+  notifiedVersion: null,
+  promptPending: false,
+};
 
 async function loadState(): Promise<UpdateState> {
   try {
@@ -45,6 +52,7 @@ async function loadState(): Promise<UpdateState> {
       lastChecked: typeof s.lastChecked === 'number' ? s.lastChecked : null,
       skippedVersion: typeof s.skippedVersion === 'string' ? s.skippedVersion : null,
       notifiedVersion: typeof s.notifiedVersion === 'string' ? s.notifiedVersion : null,
+      promptPending: s.promptPending === true,
     };
   } catch {
     return { ...emptyState };
@@ -68,22 +76,23 @@ interface UiState {
   prompt: boolean;
 }
 let ui: UiState = { available: null, prompt: false };
-const subs = new Set<(s: UiState) => void>();
+const subs = new Set<() => void>();
 function setUi(patch: Partial<UiState>) {
   ui = { ...ui, ...patch };
-  subs.forEach((fn) => fn(ui));
+  subs.forEach((fn) => fn());
 }
 
+function subscribeUi(onChange: () => void) {
+  subs.add(onChange);
+  return () => {
+    subs.delete(onChange);
+  };
+}
+
+const uiSnapshot = () => ui;
+
 export function useUpdateUi(): UiState {
-  const [s, setS] = useState(ui);
-  useEffect(() => {
-    subs.add(setS);
-    setS(ui);
-    return () => {
-      subs.delete(setS);
-    };
-  }, []);
-  return s;
+  return useSyncExternalStore(subscribeUi, uiSnapshot, uiSnapshot);
 }
 
 export const openPrompt = () => setUi({ prompt: true });
@@ -125,7 +134,7 @@ export async function checkForUpdate(manual: boolean): Promise<CheckResult> {
   if (!updatesSupported) return { status: 'up-to-date' };
   try {
     const release = await fetchLatest();
-    const state = await patchState({ lastChecked: Date.now() });
+    const state = await patchState({ lastChecked: Date.now(), promptPending: false });
     if (!release || !isNewer(release.version, currentVersion)) {
       setUi({ available: null, prompt: false });
       return { status: 'up-to-date' };
@@ -144,19 +153,32 @@ export async function checkForUpdate(manual: boolean): Promise<CheckResult> {
   }
 }
 
+// Launch, foreground and the background task can ask at the same time. One at a time, the later
+// calls see the recorded check and notification instead of repeating them.
+let autoChecks: Promise<void> = Promise.resolve();
+
 /**
  * Automatic check: at most once per 24 h, when the user has not turned it off.
  * Notifies once per version. Never throws.
  */
-export async function maybeAutoCheck(enabled: boolean, background = false): Promise<void> {
+export function maybeAutoCheck(enabled: boolean, background = false): Promise<void> {
+  autoChecks = autoChecks.then(() => runAutoCheck(enabled, background));
+  return autoChecks;
+}
+
+async function runAutoCheck(enabled: boolean, background: boolean): Promise<void> {
   if (!updatesSupported || !enabled) return;
   try {
     const state = await loadState();
-    if (!isCheckDue(state.lastChecked, Date.now())) return;
+    const showPending = state.promptPending && !background;
+    if (!showPending && !isCheckDue(state.lastChecked, Date.now())) return;
     const result = await checkForUpdate(false);
     if (result.status !== 'available') return;
     // In the background the prompt cannot be shown; it opens next time the app does.
-    if (background) setUi({ prompt: false });
+    if (background) {
+      setUi({ prompt: false });
+      await patchState({ promptPending: true });
+    }
     const after = await loadState();
     if (after.notifiedVersion === result.release.version) return;
     await notifyUpdate(result.release);
@@ -167,6 +189,7 @@ export async function maybeAutoCheck(enabled: boolean, background = false): Prom
 }
 
 async function notifyUpdate(release: ReleaseInfo): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, so tests load without the native module
   const N = require('expo-notifications') as typeof import('expo-notifications');
   const perm = await N.getPermissionsAsync();
   if (!perm.granted) return;

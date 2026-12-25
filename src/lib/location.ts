@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 import type { Coords } from '../types';
 
 export type LocationResult =
@@ -7,10 +8,20 @@ export type LocationResult =
   | { status: 'error' };
 
 const FIX_TIMEOUT_MS = 15000;
+const GEOCODE_TIMEOUT_MS = 10000;
+
+/** Android 13+ geocoder failures never reach JS, so a lookup can stay pending forever. */
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Geocoding timed out')), GEOCODE_TIMEOUT_MS);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 
 async function labelFor(latitude: number, longitude: number): Promise<string | undefined> {
   try {
-    const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
+    const [place] = await withTimeout(Location.reverseGeocodeAsync({ latitude, longitude }));
     const city = place?.city ?? place?.subregion ?? place?.region ?? place?.name;
     const label = [city, place?.isoCountryCode].filter(Boolean).join(', ');
     return label || undefined;
@@ -52,14 +63,21 @@ export async function requestLocation(): Promise<LocationResult> {
   }
 }
 
+/** Android's geocoder refuses to run without location permission (approximate is enough). */
+export class LocationPermissionNeededError extends Error {}
+
 /**
- * Manual fallback: resolve a typed city name (e.g. "Cairo, Egypt") to coordinates. Needs no permission.
- * Returns null when nothing matches; throws when the lookup itself fails (e.g. offline).
+ * Manual fallback: resolve a typed city name (e.g. "Cairo, Egypt") to coordinates. Needs location
+ * permission on Android. Returns null when nothing matches; throws when the lookup itself fails
+ * (e.g. offline).
  */
 export async function geocodeCity(query: string): Promise<Coords | null> {
   const q = query.trim();
   if (!q) return null;
-  const [hit] = await Location.geocodeAsync(q);
+  if (Platform.OS === 'android' && !(await Location.getForegroundPermissionsAsync()).granted) {
+    throw new LocationPermissionNeededError();
+  }
+  const [hit] = await withTimeout(Location.geocodeAsync(q));
   if (!hit) return null;
   const { latitude, longitude } = hit;
   return { latitude, longitude, label: (await labelFor(latitude, longitude)) ?? q };

@@ -37,9 +37,19 @@ export function usePrayerState(settings: Settings, intervalMs = 30000): PrayerSt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coords, calcMethod, madhab, dayKey]);
 
-  return useMemo(() => {
+  const state = useMemo(() => {
     if (!days) return null;
     const { today, tomorrow, yesterday } = days;
     return { now, today, tomorrow, period: getCurrentPeriod(now, today, tomorrow, yesterday) };
   }, [now, days]);
+
+  // Also tick right at the next prayer, so the countdown doesn't sit at 00:00 until the interval.
+  const nextAt = state?.period.nextPrayer.time.getTime();
+  useEffect(() => {
+    if (nextAt === undefined || !Number.isFinite(nextAt)) return;
+    const id = setTimeout(() => setNow(new Date()), Math.max(0, nextAt - Date.now()) + 500);
+    return () => clearTimeout(id);
+  }, [nextAt]);
+
+  return state;
 }

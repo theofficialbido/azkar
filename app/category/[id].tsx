@@ -20,7 +20,7 @@ export default function CategoryScreen() {
   const onReset = useCallback((t: Thikr) => resetOne(t), [resetOne]);
 
   const confirmReset = () =>
-    Alert.alert('Reset progress?', 'This clears all counters in this category for today.', [
+    Alert.alert('Reset progress?', categoryId === 'post_prayer' ? 'This clears all counters in this category.' : 'This clears all counters in this category for today.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reset', style: 'destructive', onPress: reset },
     ]);

@@ -1,11 +1,11 @@
 import * as Notifications from 'expo-notifications';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CitySearch } from '../../src/components/CitySearch';
 import { PrayerTimesRow } from '../../src/components/PrayerTimesRow';
-import { useTheme } from '../../src/components/theme';
+import { formatTime, useTheme } from '../../src/components/theme';
 import { usePrayerState } from '../../src/components/usePrayerState';
 import { requestLocation } from '../../src/lib/location';
 import { CALC_METHODS } from '../../src/lib/prayerTimes';
@@ -15,7 +15,7 @@ import {
   scheduleTestDhikr,
   scheduleTestNotification,
 } from '../../src/lib/scheduler';
-import { useSettings } from '../../src/lib/settings';
+import { MAX_OFFSET, useSettings } from '../../src/lib/settings';
 import {
   checkForUpdate,
   currentVersion,
@@ -33,14 +33,11 @@ const KINDS: { kind: NotificationKind; label: string; hint: string }[] = [
   { kind: 'sleep', label: 'Before sleep', hint: '' },
 ];
 
-const SLEEP_PRESETS: { label: string; value: string | null }[] = [
-  { label: 'Isha + 2h', value: null },
-  { label: '21:00', value: '21:00' },
-  { label: '22:00', value: '22:00' },
-  { label: '23:00', value: '23:00' },
-];
+const SLEEP_PRESETS: (string | null)[] = [null, '21:00', '22:00', '23:00'];
 
-const MAX_OFFSET = 120;
+// Clock times follow the phone's 12/24-hour format, like the prayer times.
+const sleepLabel = (value: string | null) =>
+  value === null ? 'Isha + 2h' : formatTime(new Date(2000, 0, 1, Number(value.slice(0, 2))));
 
 export default function SettingsScreen() {
   const c = useTheme();
@@ -57,30 +54,38 @@ export default function SettingsScreen() {
   const [lastChecked, setLastChecked] = useState<number | null>(null);
   const { available } = useUpdateUi();
 
-  // Re-check permissions whenever the tab regains focus (e.g. back from system Settings).
+  // Re-check permissions when the tab regains focus, and when the app resumes on it (back from
+  // system Settings, which doesn't change navigation focus).
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      Notifications.getPermissionsAsync()
-        .then((p) => {
-          if (active) setNotifOff(!p.granted);
-        })
-        .catch(() => {});
-      // Android 12+ may deliver reminders late without exact alarms; Android 14+ denies them by default.
-      if (Platform.OS === 'android') {
-        Notifications.getExactAlarmPermissionsAsync()
+      const refresh = () => {
+        Notifications.getPermissionsAsync()
           .then((p) => {
-            if (active) setExactOff(!p.granted);
+            if (active) setNotifOff(!p.granted);
           })
           .catch(() => {});
-      }
-      getLastChecked()
-        .then((t) => {
-          if (active) setLastChecked(t);
-        })
-        .catch(() => {});
+        // Android 12+ may deliver reminders late without exact alarms; Android 14+ denies them by default.
+        if (Platform.OS === 'android') {
+          Notifications.getExactAlarmPermissionsAsync()
+            .then((p) => {
+              if (active) setExactOff(!p.granted);
+            })
+            .catch(() => {});
+        }
+        getLastChecked()
+          .then((t) => {
+            if (active) setLastChecked(t);
+          })
+          .catch(() => {});
+      };
+      refresh();
+      const sub = AppState.addEventListener('change', (s) => {
+        if (s === 'active') refresh();
+      });
       return () => {
         active = false;
+        sub.remove();
       };
     }, []),
   );
@@ -104,6 +109,13 @@ export default function SettingsScreen() {
     })).catch(saveFailed);
   };
 
+  // Ask first so the reschedule triggered by update() can actually schedule.
+  const saveCoords = async (coords: Coords) => {
+    const granted = await ensureNotificationPermission().catch(() => false);
+    setNotifOff(!granted);
+    await update({ coords });
+  };
+
   const updateLocation = async () => {
     setBusy(true);
     setLocDenied(false);
@@ -111,14 +123,14 @@ export default function SettingsScreen() {
     try {
       const result = await requestLocation();
       if (result.status === 'ok') {
-        await update({ coords: result.coords });
+        await saveCoords(result.coords);
         setLocStatus('Location updated');
       } else if (result.status === 'denied') {
         setLocDenied(true);
         setLocStatus(
           result.canAskAgain
-            ? 'Location permission was denied. Try again or set your city below.'
-            : 'Location access is off for Azkar. Enable it in Settings or set your city below.',
+            ? 'Location permission was denied. Azkar needs it to find your location or search for a city. Please try again.'
+            : 'Location access is off for Azkar. Enable it in Settings to use your location or search for a city.',
         );
       } else {
         setLocStatus('Could not get your location. Please try again or set your city below.');
@@ -131,7 +143,7 @@ export default function SettingsScreen() {
   };
 
   const setCity = async (coords: Coords) => {
-    await update({ coords });
+    await saveCoords(coords);
     setLocDenied(false);
     setLocStatus('Location updated');
   };
@@ -236,7 +248,7 @@ export default function SettingsScreen() {
             </Pressable>
           )}
           <CitySearch onFound={setCity} disabled={busy || loading} />
-          {locStatus && <Text style={[styles.status, { color: c.muted }]}>{locStatus}</Text>}
+          {locStatus && <Text accessibilityLiveRegion="polite" style={[styles.status, { color: c.muted }]}>{locStatus}</Text>}
         </View>
 
         <Text style={[styles.header, { color: c.muted }]}>CALCULATION METHOD</Text>
@@ -329,18 +341,18 @@ export default function SettingsScreen() {
               )}
               {pref.enabled && kind === 'sleep' && (
                 <View style={styles.chips}>
-                  {SLEEP_PRESETS.map((p) => {
-                    const active = settings.sleepTime === p.value;
+                  {SLEEP_PRESETS.map((value) => {
+                    const active = settings.sleepTime === value;
                     return (
                       <Pressable
-                        key={p.label}
-                        onPress={() => change({ sleepTime: p.value })}
+                        key={value ?? 'auto'}
+                        onPress={() => change({ sleepTime: value })}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
                         style={[styles.chip, { backgroundColor: active ? c.accent : c.cardAlt }]}
                       >
                         <Text style={{ color: active ? c.onAccent : c.text, fontSize: 13, fontWeight: '600' }}>
-                          {p.label}
+                          {sleepLabel(value)}
                         </Text>
                       </Pressable>
                     );
@@ -378,7 +390,7 @@ export default function SettingsScreen() {
         <Pressable onPress={sendTest} accessibilityRole="button" style={[styles.button, styles.testButton, { borderColor: c.accent }]}>
           <Text style={[styles.buttonText, { color: c.accent }]}>Send test notification (10s)</Text>
         </Pressable>
-        {status && <Text style={[styles.status, { color: c.muted }]}>{status}</Text>}
+        {status && <Text accessibilityLiveRegion="polite" style={[styles.status, { color: c.muted }]}>{status}</Text>}
 
         {updatesSupported && (
           <>
@@ -405,7 +417,7 @@ export default function SettingsScreen() {
               >
                 <Text style={[styles.buttonText, { color: c.onAccent }]}>{checking ? 'Checking...' : 'Check now'}</Text>
               </Pressable>
-              {updateStatus && <Text style={[styles.status, { color: c.text }]}>{updateStatus}</Text>}
+              {updateStatus && <Text accessibilityLiveRegion="polite" style={[styles.status, { color: c.text }]}>{updateStatus}</Text>}
               {available && (
                 <Pressable
                   onPress={openPrompt}
@@ -424,8 +436,12 @@ export default function SettingsScreen() {
 
         {state && (
           <>
-            <Text style={[styles.header, { color: c.muted }]}>TODAY'S PRAYER TIMES</Text>
-            <PrayerTimesRow times={state.today} next={state.period.nextPrayer.name} />
+            <Text style={[styles.header, { color: c.muted }]}>{"TODAY'S PRAYER TIMES"}</Text>
+            <PrayerTimesRow
+              times={state.today}
+              next={state.period.nextPrayer.name}
+              nextTime={state.period.nextPrayer.time}
+            />
           </>
         )}
       </ScrollView>
@@ -448,7 +464,7 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 15, fontWeight: '700' },
   testButton: { borderWidth: 1.5, marginTop: 18 },
   segment: { flexDirection: 'row', borderRadius: 12, padding: 4 },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 9 },
+  segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: 10, borderRadius: 9 },
   stepper: { flexDirection: 'row', gap: 10 },
   step: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 20, fontWeight: '600' },

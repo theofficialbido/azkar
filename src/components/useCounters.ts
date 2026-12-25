@@ -1,16 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { AppState } from 'react-native';
+import { parseCounts, type Counts } from '../lib/progressCounts';
+import { localDateKey, progressSlot } from '../lib/progressSlot';
+import { useSettings } from '../lib/settings';
 import type { Thikr } from '../types';
 
-function localDateKey(d = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+const storageKey = (slot: string, categoryId: string) => `azkar.progress.${slot}.${categoryId}`;
 
-const storageKey = (date: string, categoryId: string) => `azkar.progress.${date}.${categoryId}`;
-
-type Counts = Record<string, number>;
 const EMPTY: Counts = {};
 
 // Module-level store so every screen using the hook shares the same counts.
@@ -34,8 +31,8 @@ function entryFor(key: string): Entry {
     e = { data: EMPTY, loaded: false, pending: [] };
     cache.set(key, e);
     AsyncStorage.getItem(key)
-      .then((raw) => (raw ? (JSON.parse(raw) as Counts) : {}))
-      .catch(() => ({} as Counts))
+      .then(parseCounts)
+      .catch((): Counts => ({}))
       .then((stored) => {
         const entry = cache.get(key)!;
         // Replay taps/resets made while the read was in flight on top of the stored counts.
@@ -58,21 +55,29 @@ function write(key: string, fn: Update) {
 }
 
 /**
- * Per-category counter progress, persisted per local day so it resets daily.
+ * Per-category counter progress, persisted per local day so it resets daily ("After Salah": per prayer).
  * Stored value: map of thikrId -> number of taps done.
  */
 export function useCounters(categoryId: string, azkar: Thikr[]) {
-  const [dateKey, setDateKey] = useState(() => localDateKey());
+  const { settings } = useSettings();
+  const [slot, setSlot] = useState(() => localDateKey());
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  const key = storageKey(dateKey, categoryId);
+  const key = storageKey(slot, categoryId);
 
-  // Roll over to the new day when the app returns to the foreground.
+  // Roll over to the new day (or prayer) when the app returns to the foreground, or while it stays open.
+  // Done cards ignore taps, so a tap alone would never move them off yesterday's key.
   useEffect(() => {
+    const roll = () => setSlot(progressSlot(categoryId, settings));
+    roll();
+    const id = setInterval(roll, 30000);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') setDateKey(localDateKey());
+      if (s === 'active') roll();
     });
-    return () => sub.remove();
-  }, []);
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
+  }, [categoryId, settings]);
 
   useEffect(() => {
     const fn = (changed: string) => {
@@ -87,12 +92,12 @@ export function useCounters(categoryId: string, azkar: Thikr[]) {
 
   const done = cache.get(key)?.data ?? EMPTY;
 
-  // Recompute the day at tap time so a tap after midnight never lands on yesterday's key.
+  // Recompute at tap time so a tap never lands on the previous day's or prayer's key.
   const currentKey = useCallback(() => {
-    const date = localDateKey();
-    setDateKey(date);
-    return storageKey(date, categoryId);
-  }, [categoryId]);
+    const next = progressSlot(categoryId, settings);
+    setSlot(next);
+    return storageKey(next, categoryId);
+  }, [categoryId, settings]);
 
   const remaining = useCallback((t: Thikr) => Math.max(0, t.count - (done[t.id] ?? 0)), [done]);
 

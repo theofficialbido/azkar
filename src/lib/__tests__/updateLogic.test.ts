@@ -69,6 +69,10 @@ describe('parseRelease', () => {
       ),
     ).toBeNull();
     expect(parseRelease(release({ assets: [] }), REPO)).toBeNull();
+    for (const path of ['../../../../other/app/releases/download/v1/a.apk', 'v1/%2E%2e/a.apk', 'v1/..\\a.apk']) {
+      const url = `https://github.com/${REPO}/releases/download/${path}`;
+      expect(parseRelease(release({ assets: [asset({ browser_download_url: url })] }), REPO)).toBeNull();
+    }
     expect(parseRelease(release({ assets: [asset({ size: 0 })] }), REPO)).toBeNull();
   });
 });

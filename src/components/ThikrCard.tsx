@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Thikr } from '../types';
 import { FONT_AR, useTheme } from './theme';
 
@@ -25,7 +25,12 @@ export const ThikrCard = memo(function ThikrCard({ thikr, remaining, onTap, onRe
 
   const handleReset = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    onReset(thikr);
+    // Ask only when a repeated count would be lost; a single one is just tapped again.
+    if (thikr.count === 1 || remaining === thikr.count) return onReset(thikr);
+    Alert.alert('Reset this counter?', `This clears ${thikr.count - remaining} of ${thikr.count}.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Reset', style: 'destructive', onPress: () => onReset(thikr) },
+    ]);
   };
 
   return (
@@ -44,7 +49,7 @@ export const ThikrCard = memo(function ThikrCard({ thikr, remaining, onTap, onRe
           onPress={() => setShowVirtue((v) => !v)}
           accessibilityRole="button"
           accessibilityState={{ expanded: showVirtue }}
-          hitSlop={8}
+          hitSlop={14}
         >
           <Text style={[styles.virtue, { color: c.muted }]} numberOfLines={showVirtue ? undefined : 1}>
             {showVirtue ? '' : 'Virtue: '}
@@ -69,7 +74,8 @@ export const ThikrCard = memo(function ThikrCard({ thikr, remaining, onTap, onRe
             { backgroundColor: done ? c.gold : c.accent, transform: [{ scale: pressed ? 0.94 : 1 }] },
           ]}
         >
-          <Text style={[styles.counterText, { color: c.onAccent }]}>{done ? '✓' : remaining}</Text>
+          {/* White on the light gold is too faint, so the tick uses dark ink, like the "Now" badge. */}
+          <Text maxFontSizeMultiplier={1.3} style={[styles.counterText, { color: done ? '#1B2622' : c.onAccent }]}>{done ? '✓' : remaining}</Text>
         </Pressable>
         <Text style={[styles.hint, { color: c.muted }]}>
           {done

@@ -53,7 +53,7 @@ export function UpdatePrompt() {
               </Text>
             </View>
           )}
-          {error && <Text style={{ color: c.danger, marginTop: 10 }}>{error}</Text>}
+          {error && <Text accessibilityLiveRegion="polite" style={{ color: c.danger, marginTop: 10 }}>{error}</Text>}
           <Pressable
             onPress={install}
             disabled={downloading}

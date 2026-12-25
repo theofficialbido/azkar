@@ -70,6 +70,7 @@ export function getCurrentPeriod(
     postPrayer: last !== null && t < last.time.getTime() + POST_PRAYER_WINDOW,
     // Without yesterday's times, before Fajr the most recent prayer was yesterday's Isha.
     lastPrayer: last?.name ?? 'isha',
+    lastPrayerTime: last?.time ?? null,
     nextPrayer: next ? { name: next.name, time: next.time } : { name: 'fajr', time: tomorrow.fajr },
   };
 }

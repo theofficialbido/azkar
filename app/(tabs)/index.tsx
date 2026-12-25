@@ -1,6 +1,16 @@
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { azkarFor } from '../../src/components/azkarData';
 import { CitySearch } from '../../src/components/CitySearch';
@@ -36,10 +46,14 @@ export default function NowScreen() {
   // Ask first so the reschedule triggered by update() can actually schedule.
   const saveCoords = async (coords: Coords) => {
     const granted = await ensureNotificationPermission().catch(() => false);
-    if (!granted) {
-      setMessage('Notifications are off, so reminders will not be sent. You can enable them in Settings.');
-    }
     await update({ coords });
+    // An alert, because saving the location replaces the onboarding screen.
+    if (!granted) {
+      Alert.alert('Notifications are off', 'Reminders will not be sent until you allow notifications.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => Linking.openSettings().catch(() => {}) },
+      ]);
+    }
   };
 
   const enableLocation = async () => {
@@ -54,8 +68,8 @@ export default function NowScreen() {
         setDenied(true);
         setMessage(
           result.canAskAgain
-            ? 'Location permission was denied. You can try again or enter your city below.'
-            : 'Location access is off for Azkar. Enable it in Settings or enter your city below.',
+            ? 'Location permission was denied. Azkar needs it to find your location or search for a city. Please try again.'
+            : 'Location access is off for Azkar. Enable it in Settings to use your location or search for a city.',
         );
       } else {
         setMessage('Could not get your location. Please try again or enter your city below.');
@@ -78,46 +92,48 @@ export default function NowScreen() {
   if (!settings.coords || !state) {
     return (
       <SafeAreaView style={[styles.fill, { backgroundColor: c.bg }]} edges={['top']}>
-        <ScrollView
-          contentContainerStyle={[styles.center, styles.grow]}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-          keyboardDismissMode="interactive"
-        >
-          <View style={[styles.onboard, { backgroundColor: c.card, borderColor: c.border }]}>
-            <Text style={styles.bigEmoji}>🕌</Text>
-            <Text style={[styles.h1, { color: c.text }]}>Welcome</Text>
-            <Text style={[styles.body, { color: c.muted }]}>
-              Azkar needs your location to calculate accurate prayer times, so that the right
-              remembrances and reminders are shown after Fajr, Asr and each salah. Your location
-              stays on your device.
-            </Text>
-            <Pressable
-              onPress={enableLocation}
-              disabled={busy}
-              accessibilityRole="button"
-              style={[styles.button, { backgroundColor: c.accent, opacity: busy ? 0.6 : 1 }]}
-            >
-              <Text style={[styles.buttonText, { color: c.onAccent }]}>
-                {busy ? 'Locating...' : 'Use my location'}
+        {/* Android draws edge to edge, so the window doesn't shrink for the keyboard by itself. */}
+        <KeyboardAvoidingView style={styles.fill} behavior="padding">
+          <ScrollView
+            contentContainerStyle={[styles.center, styles.grow]}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+          >
+            <View style={[styles.onboard, { backgroundColor: c.card, borderColor: c.border }]}>
+              <Text style={styles.bigEmoji}>🕌</Text>
+              <Text style={[styles.h1, { color: c.text }]}>Welcome</Text>
+              <Text style={[styles.body, { color: c.muted }]}>
+                Azkar needs your location to calculate accurate prayer times, so that the right
+                remembrances and reminders are shown after Fajr, Asr and each salah. Your location
+                stays on your device.
               </Text>
-            </Pressable>
-            {message && <Text style={[styles.message, { color: c.danger }]}>{message}</Text>}
-            {denied && (
               <Pressable
-                onPress={() => Linking.openSettings().catch(() => {})}
+                onPress={enableLocation}
+                disabled={busy}
                 accessibilityRole="button"
-                style={[styles.button, styles.outline, { borderColor: c.accent }]}
+                style={[styles.button, { backgroundColor: c.accent, opacity: busy ? 0.6 : 1 }]}
               >
-                <Text style={[styles.buttonText, { color: c.accent }]}>Open Settings</Text>
+                <Text style={[styles.buttonText, { color: c.onAccent }]}>
+                  {busy ? 'Locating...' : 'Use my location'}
+                </Text>
               </Pressable>
-            )}
-            <CitySearch onFound={saveCoords} disabled={busy} />
-            <Link href="/directory" style={[styles.link, { color: c.accent }]}>
-              Browse azkar
-            </Link>
-          </View>
-        </ScrollView>
+              {message && <Text accessibilityLiveRegion="polite" style={[styles.message, { color: c.danger }]}>{message}</Text>}
+              {denied && (
+                <Pressable
+                  onPress={() => Linking.openSettings().catch(() => {})}
+                  accessibilityRole="button"
+                  style={[styles.button, styles.outline, { borderColor: c.accent }]}
+                >
+                  <Text style={[styles.buttonText, { color: c.accent }]}>Open Settings</Text>
+                </Pressable>
+              )}
+              <CitySearch onFound={saveCoords} disabled={busy} />
+              <Link href="/directory" style={[styles.link, { color: c.accent }]}>
+                Browse azkar
+              </Link>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     );
   }
@@ -155,7 +171,7 @@ export default function NowScreen() {
           <Countdown target={period.nextPrayer.time} />
         </View>
 
-        <PrayerTimesRow times={state.today} next={period.nextPrayer.name} />
+        <PrayerTimesRow times={state.today} next={period.nextPrayer.name} nextTime={period.nextPrayer.time} />
 
         <Text style={[styles.section, { color: c.text }]}>{category.title}</Text>
         {azkar.map((t) => (

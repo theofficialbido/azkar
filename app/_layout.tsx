@@ -14,7 +14,7 @@ import { configureNotificationHandler, rescheduleAll } from '../src/lib/schedule
 import { useTheme } from '../src/components/theme';
 import { UpdatePrompt } from '../src/components/UpdatePrompt';
 import { loadSettings } from '../src/lib/settings';
-import { maybeAutoCheck, openPrompt } from '../src/lib/updater';
+import { checkForUpdate, maybeAutoCheck } from '../src/lib/updater';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -70,7 +70,8 @@ export default function RootLayout() {
       | { categoryId?: string; updateVersion?: string }
       | undefined;
     if (data?.updateVersion) {
-      openPrompt();
+      // A fresh process has no release to show yet, so look it up; this opens the prompt.
+      checkForUpdate(true);
       return;
     }
     // navigate (not push) so repeated taps don't stack duplicate screens.

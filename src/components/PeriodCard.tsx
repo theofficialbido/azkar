@@ -25,7 +25,7 @@ export function PeriodCard({ category, hero, caption, onPress }: Props) {
       ]}
     >
       <View style={{ flex: 1 }}>
-        {caption ? <Text style={[styles.caption, { color: hero ? c.gold : c.muted }]}>{caption}</Text> : null}
+        {caption ? <Text style={[styles.caption, { color: hero ? c.onAccent : c.muted }]}>{caption}</Text> : null}
         <Text style={[styles.title, hero && styles.heroTitle, { color: fg }]}>{category.title}</Text>
         <Text style={[styles.ar, hero && styles.heroAr, { color: fg, fontFamily: FONT_AR_BOLD }]}>
           {category.titleAr}

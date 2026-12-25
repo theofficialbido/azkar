@@ -57,7 +57,7 @@ Requires Android 7.0 or newer.
 ## Getting started
 
 1. Open the app and allow notifications when asked.
-2. Open Settings and tap the location button to use your GPS location, or search for your city by name if you prefer not to share GPS.
+2. Open Settings and tap the location button to use your GPS location, or search for your city by name (on Android the search also needs location permission; approximate is enough).
 3. Pick the calculation method used in your region and your Asr (madhab) setting.
 4. Turn on the reminders you want and adjust their offsets. On Android 12 and newer, allow exact alarms so reminders arrive on time.
 5. Use "Send test notification" to confirm reminders work on your device.
@@ -68,7 +68,7 @@ Azkar has no account, no analytics and no backend. Settings, location and counte
 
 | Permission | Why it is needed |
 |---|---|
-| Location (while in use) | Calculate prayer times for where you are. Optional: you can enter a city instead. |
+| Location (while in use) | Calculate prayer times for where you are. You can also search for a city by name; Android requires the permission for that too. |
 | Notifications | Show azkar and dhikr reminders. |
 | Exact alarms (`SCHEDULE_EXACT_ALARM`) | Deliver reminders at the scheduled minute rather than late. |
 | Run at startup / wake lock | Used by the background task so the reminder schedule is restored after a reboot. |
@@ -96,6 +96,7 @@ Prerequisites: Node.js 20 or newer, npm, JDK 17 and the Android SDK.
 npm ci
 npm test              # unit tests
 npm run typecheck     # TypeScript check
+npm run lint          # ESLint
 npm start             # development server
 ```
 
