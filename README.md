@@ -96,6 +96,7 @@ Prerequisites: Node.js 20 or newer, npm, JDK 17 and the Android SDK.
 npm ci
 npm test              # unit tests
 npm run typecheck     # TypeScript check
+npm run lint          # ESLint
 npm start             # development server
 ```
 

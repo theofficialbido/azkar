@@ -8,6 +8,7 @@ import { getPrayerTimes } from './prayerTimes';
 // Native modules are required lazily so the pure schedule builder is importable
 // (and testable) without them.
 type NotificationsModule = typeof import('expo-notifications');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const getNotifications = (): NotificationsModule => require('expo-notifications');
 
 export interface PlannedNotification {
@@ -238,6 +239,7 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
 async function doReschedule(settings?: Settings): Promise<number> {
   const N = getNotifications();
   // Lazy require avoids a settings <-> scheduler import cycle.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const s: Settings = settings ?? (await require('./settings').loadSettings());
   const perm = await N.getPermissionsAsync();
   // Cancel only our reminders, so a pending test notification survives a reschedule.

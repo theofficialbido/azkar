@@ -3,7 +3,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Linking, Platform } from 'react-native';
 import {
   CHECK_INTERVAL_MS,
@@ -76,22 +76,23 @@ interface UiState {
   prompt: boolean;
 }
 let ui: UiState = { available: null, prompt: false };
-const subs = new Set<(s: UiState) => void>();
+const subs = new Set<() => void>();
 function setUi(patch: Partial<UiState>) {
   ui = { ...ui, ...patch };
-  subs.forEach((fn) => fn(ui));
+  subs.forEach((fn) => fn());
 }
 
+function subscribeUi(onChange: () => void) {
+  subs.add(onChange);
+  return () => {
+    subs.delete(onChange);
+  };
+}
+
+const uiSnapshot = () => ui;
+
 export function useUpdateUi(): UiState {
-  const [s, setS] = useState(ui);
-  useEffect(() => {
-    subs.add(setS);
-    setS(ui);
-    return () => {
-      subs.delete(setS);
-    };
-  }, []);
-  return s;
+  return useSyncExternalStore(subscribeUi, uiSnapshot, uiSnapshot);
 }
 
 export const openPrompt = () => setUi({ prompt: true });
@@ -188,6 +189,7 @@ async function runAutoCheck(enabled: boolean, background: boolean): Promise<void
 }
 
 async function notifyUpdate(release: ReleaseInfo): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, so tests load without the native module
   const N = require('expo-notifications') as typeof import('expo-notifications');
   const perm = await N.getPermissionsAsync();
   if (!perm.granted) return;
