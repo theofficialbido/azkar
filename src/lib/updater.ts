@@ -152,11 +152,20 @@ export async function checkForUpdate(manual: boolean): Promise<CheckResult> {
   }
 }
 
+// Launch, foreground and the background task can ask at the same time. One at a time, the later
+// calls see the recorded check and notification instead of repeating them.
+let autoChecks: Promise<void> = Promise.resolve();
+
 /**
  * Automatic check: at most once per 24 h, when the user has not turned it off.
  * Notifies once per version. Never throws.
  */
-export async function maybeAutoCheck(enabled: boolean, background = false): Promise<void> {
+export function maybeAutoCheck(enabled: boolean, background = false): Promise<void> {
+  autoChecks = autoChecks.then(() => runAutoCheck(enabled, background));
+  return autoChecks;
+}
+
+async function runAutoCheck(enabled: boolean, background: boolean): Promise<void> {
   if (!updatesSupported || !enabled) return;
   try {
     const state = await loadState();
